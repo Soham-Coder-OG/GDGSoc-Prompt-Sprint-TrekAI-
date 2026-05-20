@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "TripPlan": {
+      "title": "Trip Plan",
+      "description": "An AI-generated travel itinerary saved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "destination": { "type": "string" },
+        "budget": { "type": "string" },
+        "duration": { "type": "number" },
+        "preferences": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "companions": { "type": "string" },
+        "hotels": {
+          "type": "array"
+        },
+        "itinerary": {
+          "type": "array"
+        },
+        "budgetBreakdown": {
+          "type": "object"
+        },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "destination", "budget", "duration", "preferences", "companions", "hotels", "itinerary", "budgetBreakdown", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": "TripPlan",
+      "description": "Saved travel itineraries for users."
+    }
+  }
+}

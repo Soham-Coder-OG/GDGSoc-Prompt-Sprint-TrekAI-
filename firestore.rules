@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidTripPlan(data) {
+      return data.keys().hasAll(['userId', 'destination', 'budget', 'duration', 'preferences', 'companions', 'hotels', 'itinerary', 'budgetBreakdown', 'createdAt'])
+        && data.keys().size() == 10
+        && data.userId == request.auth.uid
+        && data.destination is string && data.destination.size() <= 200
+        && data.budget is string && data.budget.size() <= 100
+        && data.duration is number && data.duration > 0 && data.duration <= 100
+        && data.preferences is list && data.preferences.size() <= 20
+        && (data.preferences.size() == 0 || data.preferences[0] is string)
+        && data.companions is string && data.companions.size() <= 100
+        && data.hotels is list && data.hotels.size() <= 50
+        && data.itinerary is list && data.itinerary.size() <= 100
+        && data.budgetBreakdown is map
+        && data.createdAt is number;
+    }
+
+    match /trips/{tripId} {
+      allow create: if isSignedIn()
+        && isValidId(tripId)
+        && isValidTripPlan(incoming());
+        
+      allow get, list: if isSignedIn()
+        && existing().userId == request.auth.uid;
+        
+      allow delete: if isSignedIn()
+        && isValidId(tripId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}
