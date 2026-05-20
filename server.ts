@@ -1,17 +1,31 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
 import express from "express";
-import path from "path";
+import path, { resolve } from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      "User-Agent": "aistudio-build",
-    },
-  },
-});
+// Load .env.local first, then .env (dotenv does not read .env.local by default)
+loadEnv({ path: resolve(process.cwd(), ".env.local") });
+loadEnv({ path: resolve(process.cwd(), ".env") });
+
+const geminiApiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
+
+if (!geminiApiKey) {
+  console.error(
+    "Missing GEMINI_API_KEY. Add it to .env (see .env.example) and restart: npm run dev"
+  );
+}
+
+const ai = geminiApiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    })
+  : null;
 
 async function startServer() {
   const app = express();
@@ -21,6 +35,13 @@ async function startServer() {
 
   // API constraints for Gemini
   app.post("/api/generate-itinerary", async (req, res) => {
+    if (!ai) {
+      return res.status(500).json({
+        error:
+          "GEMINI_API_KEY is not set. Add your key to .env and restart the server (npm run dev). Get a key at https://aistudio.google.com/apikey",
+      });
+    }
+
     try {
       const { destination, budget, duration, preferences, companions } = req.body;
       
